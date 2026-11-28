@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas del motor – Diseño de Pilotes EC3</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; margin: 24px; color: #2B2118; background: #F7F3EC; }
+    h1 { color: #4E3828; font-size: 22px; margin: 0 0 4px; }
+    p { margin: 4px 0 12px; }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: 13.5px; }
+    th { background: #6B4F3A; color: #fff; text-align: left; padding: 6px 8px; }
+    td { padding: 5px 8px; border-bottom: 1px solid #E2D8C8; }
+    td.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .ok { color: #2E7D32; font-weight: 700; } .no { color: #C62828; font-weight: 700; }
+    .resumen { font-size: 18px; font-weight: 700; padding: 10px 14px; border-radius: 8px; margin: 12px 0; display: inline-block; }
+    .r-ok { background: #E3F1E4; color: #2E7D32; } .r-no { background: #FBE4E4; color: #C62828; }
+    .grupo td { background: #EFE6D8; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Verificación automática del motor de cálculo</h1>
+  <p>Ejecuta el motor de la app (los mismos archivos de <code>js/</code>) con casos resueltos de forma independiente y compara: <b>MT-v3</b> = cálculo manual del marco teórico v3 (§13); <b>Excel</b> = Excel_Programable_Pilotes_EC3_Grupo02.xlsx. Tolerancia: 1 % salvo que se indique.</p>
+  <div id="resumen"></div>
+  <table><thead><tr><th>N.º</th><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th>Diferencia</th><th>Fuente</th><th>Resultado</th></tr></thead><tbody id="cuerpo"></tbody></table>
+
+  <script src="../js/tablas.js"></script>
+  <script src="../js/suelo.js"></script>
+  <script src="../js/capacidad.js"></script>
+  <script src="../js/grupo.js"></script>
+  <script src="../js/asentamiento.js"></script>
+  <script src="../js/transferencia.js"></script>
+  <script src="../js/prueba_carga.js"></script>
+  <script src="../js/validacion.js"></script>
+  <script src="../js/caso_ejemplo.js"></script>
+  <script>
+  "use strict";
+  const filas = []; let nOk = 0, nTot = 0;
+  const grupo = t => filas.push(`<tr class="grupo"><td colspan="7">${t}</td></tr>`);
+  function prueba(nombre, esperado, obtenido, fuente, tol) {
+    tol = tol == null ? 0.01 : tol; nTot++;
+    let ok, dif = "—";
+    if (typeof esperado === "number") { const d = (obtenido - esperado) / (Math.abs(esperado) || 1); dif = (d * 100).toFixed(2) + " %"; ok = isFinite(d) && Math.abs(d) <= tol; }
+    else ok = String(obtenido).indexOf(esperado) >= 0;
+    if (ok) nOk++;
+    const fv = v => typeof v === "number" ? v.toLocaleString("es-PE", { maximumFractionDigits: 3 }) : v;
+    filas.push(`<tr><td>${nTot}</td><td>${nombre}</td><td class="n">${fv(esperado)}</td><td class="n">${fv(obtenido)}</td><td class="n">${dif}</td><td>${fuente}</td><td class="${ok ? "ok" : "no"}">${ok ? "✅ OK" : "❌ FALLA"}</td></tr>`);
+  }
+  const clon = o => JSON.parse(JSON.stringify(o));
+  const C = clon(CASO_EJEMPLO), per = C.perfil, NF = C.NF;
+  const cargas = { Ps: 2200, Mx: 80, My: 0, FSg: 3, sadm: 25 };
+  const A = C.alternativas[0], B = C.alternativas[1];
+
+  try {
+    grupo("Caso base del MT-v3 §13");
+    prueba("σ′v a 8 m (kN/m²)", 80.14, sigmaV(per, 8, NF).svEf, "MT-v3 §13.6", 0.001);
+    prueba("σ′v a 18 m (kN/m²)", 177.04, sigmaV(per, 18, NF).svEf, "MT-v3 §13.6", 0.001);
+    const cA = capacidadPilote(per, A, NF), cB = capacidadPilote(per, B, NF);
+    prueba("A: Qp (kN)", 1097, cA.Qp, "MT-v3 §13.7"); prueba("A: Qs (kN)", 673.8, cA.Qs, "MT-v3 §13.7"); prueba("A: Qu (kN)", 1770, cA.Qu, "MT-v3 §13.7");
+    prueba("B: Qp (kN)", 617, cB.Qp, "MT-v3 §13.8"); prueba("B: Qs (kN)", 1007, cB.Qs, "MT-v3 §13.8"); prueba("B: Qu (kN)", 1624, cB.Qu, "MT-v3 §13.8"); prueba("B: Qperm (kN)", 541, cB.Qperm, "MT-v3 §13.8");
+    prueba("B: controla el límite Ap·ql", "Límite", cB.punta.meyerhof.controla, "MT-v3 §13.8");
+    prueba("Vesic: Nσ* (34°, Irr = 68.0)", 63.2, cB.contraste.vesic.Nsigma, "MT-v3 §13.9");
+    prueba("Vesic: Qp de B (kN)", 1117, cB.contraste.vesic.Qp, "MT-v3 §13.9");
+    // Comprobación de la fórmula de Nσ* contra la Tabla 11.7 de Das (30°, Irr = 100)
+    const Ns30 = 3 / (3 - Math.sin(rad(30))) * Math.exp((Math.PI / 2 - rad(30)) * Math.tan(rad(30))) * Math.pow(Math.tan(rad(60)), 2) * Math.pow(100, 4 * 0.5 / (3 * 1.5));
+    prueba("Nσ* contra Tabla 11.7 (30°, Irr = 100)", 51.02, Ns30, "Das, Tabla 11.7", 0.001);
+    prueba("SPT Meyerhof: Qp de B (kN)", 763, cB.contraste.spt.meyerhof, "MT-v3 §13.9"); prueba("SPT Briaud: Qp de B (kN)", 766, cB.contraste.spt.briaud, "MT-v3 §13.9");
+    const gB = verificarGrupo(cB, B, cargas), aB = asentamientoCompleto(per, B, cB, gB, NF, cargas);
+    prueba("B 2×3: η", 0.818, gB.ef.eta, "MT-v3 §13.10", 0.002); prueba("B 2×3: Qmáx (kN)", 428, gB.rep.Qmax, "MT-v3 §13.10"); prueba("B 2×3: Qg,perm (kN)", 2657, gB.Qg_perm, "MT-v3 §13.10");
+    prueba("B 2×3: cumple capacidad", "true", String(gB.cumple), "MT-v3 §13.10");
+    prueba("B 2×3: se con Cp (mm)", 4.29, aB.pil.seCp, "MT-v3 §13.11"); prueba("B 2×3: sg con Cp (mm)", 9.6, aB.sg, "MT-v3 §13.11");
+    prueba("B 2×3: sg elástico (mm)", 31.2, aB.sgEl, "MT-v3 §13.11"); prueba("B 2×3: sg Meyerhof SPT (mm)", 16.5, aB.mey.sg, "MT-v3 §13.11");
+    const tB = cargaAxial(cB, aB.pil.Qw, per, 1);
+    prueba("Q(z) de servicio en la punta = Qwp (kN)", 158.3, tB[tB.length - 1].Qserv, "MT-v3 §13.12");
+    prueba("Q(z) último en la punta = Qp (kN)", 617, tB[tB.length - 1].Qult, "MT-v3 §13.12");
+    prueba("Consolidación del caso", "No aplica", aB.cons.razon, "MT-v3 §13.13");
+    const gA = verificarGrupo(cA, A, cargas), aA = asentamientoCompleto(per, A, cA, gA, NF, cargas);
+    prueba("A 2×3: sg con Cp (mm)", 35.5, aA.sg, "MT-v3 §13.11"); prueba("A 2×3: no cumple el asentamiento", "false", String(aA.cumple), "MT-v3 §13.11");
+
+    grupo("Escenarios (MT-v3 §13.16)");
+    const cNF = capacidadPilote(per, B, 0), gNF = verificarGrupo(cNF, B, cargas);
+    prueba("NF en la superficie: Qu de B (kN)", 1393, cNF.Qu, "MT-v3 §13.16"); prueba("NF en la superficie: Qg,perm 2×3 (kN)", 2279, gNF.Qg_perm, "MT-v3 §13.16");
+    prueba("NF en la superficie: 2×3 no cumple", "false", String(gNF.cumple), "MT-v3 §13.16");
+    const B21 = Object.assign({}, B, { L: 21 }), c21 = capacidadPilote(per, B21, 0), g21 = verificarGrupo(c21, B21, cargas);
+    prueba("NF en la superficie, L = 21 m: Qu (kN)", 1559.3, c21.Qu, "Excel"); prueba("NF en la superficie, L = 21 m: cumple", "true", String(g21.cumple), "MT-v3 §13.16");
+    const d13 = disenoAutomatico(per, B, Object.assign({}, cargas, { Ps: 2860 }), NF);
+    prueba("Carga +30 %: diseño automático", "3×3", `${d13.elegido.pilote.n1}×${d13.elegido.pilote.n2}`, "MT-v3 §13.16");
+    prueba("Carga +30 %: sg 3×3 (mm)", 11.51, d13.elegido.asent.sg, "MT-v3 §13.16 / Excel");
+    const dBase = disenoAutomatico(per, B, cargas, NF);
+    prueba("Caso base: diseño automático de B", "2×3", `${dBase.elegido.pilote.n1}×${dBase.elegido.pilote.n2}`, "MT-v3 §13.10");
+
+    grupo("Prueba de carga sintética (MT-v3 §13.17)");
+    const pts = curvaSintetica(1.10 * cB.Qu, 250, C.prueba.s), aEp = 4700 * Math.sqrt(35) * 1000;
+    const dav = davisson(pts, 18, cB.Ap, aEp, 0.45), ch = chinKondner(pts, 10);
+    prueba("Davisson (kN)", 1131, dav.Q, "MT-v3 §13.17"); prueba("Chin-Kondner (kN)", 1785, ch.Qu, "MT-v3 §13.17", 0.005);
+    prueba("FS con Davisson", 2.64, dav.Q / gB.rep.Qmax, "MT-v3 §13.17");
+
+    grupo("Casos adicionales para la matriz de cobertura (referencia: Excel)");
+    const p1 = clon(per); Object.assign(p1[2], { tipo: "Arcilla", phi: null, cu: 80, Cc: 0.3, e0: 0.9 });
+    const c1 = capacidadPilote(p1, B, NF), g1 = verificarGrupo(c1, B, cargas), a1 = asentamientoCompleto(p1, B, c1, g1, NF, cargas);
+    prueba("Punta en arcilla: Qp = 9·cu·Ap (kN)", 114.511, c1.Qp, "Excel"); prueba("Punta en arcilla: Qs (kN)", 849.107, c1.Qs, "Excel");
+    prueba("Punta en arcilla: falla en bloque aplica", "true", String(g1.bloque.aplica), "MT-v3 §8.4");
+    prueba("Punta en arcilla: Nc de Skempton", 8.333, g1.bloque.Nc, "Excel"); prueba("Punta en arcilla: Qu bloque (kN)", 18687.9, g1.bloque.bloque, "Excel");
+    prueba("Punta en arcilla: consolidación sc (mm)", 97.88, a1.cons.sc, "Excel", 0.02); prueba("Punta en arcilla: consolidación aplica", "Aplica", a1.cons.razon, "MT-v3 §9.3");
+    const p2 = clon(per); p2[2].base = 24; p2.push({ techo: 24, base: 30, tipo: "Roca", nombre: "Roca", gamma: 22, gammaSat: 22, qu: 50, phiRoca: 30 });
+    const B26 = Object.assign({}, B, { L: 26 }), c2 = capacidadPilote(p2, B26, NF);
+    prueba("Punta en roca: Qp Goodman (kN)", 6361.725, c2.Qp, "Excel"); prueba("Punta en roca: Qs (kN)", 1468.187, c2.Qs, "Excel"); prueba("Punta en roca: Nφ", 3, c2.punta.roca.Nphi, "Excel");
+    const p3 = [{ techo: 0, base: 30, tipo: "Arcilla", nombre: "Arcilla media", gamma: 18, gammaSat: 18, cu: 50, N60: 8, OCR: 2, phiR: 25 }];
+    const B15 = Object.assign({}, B, { L: 15 }), c3a = capacidadPilote(p3, B15, NF), c3b = capacidadPilote(p3, Object.assign({}, B15, { metodoArcilla: "Beta" }), NF);
+    prueba("Todo arcilla: Qp (kN)", 71.569, c3a.Qp, "Excel"); prueba("Todo arcilla: Qs método α (kN)", 720.996, c3a.Qs, "Excel");
+    prueba("Todo arcilla: Qs método λ (kN)", 762.292, c3a.lambda.Qs, "Excel"); prueba("Todo arcilla: Qs método β (kN)", 643.82, c3b.Qs, "Excel");
+
+    grupo("Validación de datos (MT-v3 §14)");
+    const v1 = clon(C); v1.alternativas[0].D = 1.2; prueba("D = 1.20 m → error «pilar»", "pilar", validarEntrada(v1).errores.map(e => e.msg).join(" | "), "E.050");
+    const v2 = clon(C); v2.alternativas[1].FS = 1.5; prueba("FS = 1.5 → aviso E.050", "mínimo de la E.050", validarEntrada(v2).avisos.map(e => e.msg).join(" | "), "E.050");
+    const v3 = clon(C); v3.perfil[2].Es = 30; prueba("Es = 30 → error de unidades", "MPa", validarEntrada(v3).errores.map(e => e.msg).join(" | "), "MT-v3 §14");
+    const v4 = clon(C); v4.alternativas[1].L = 40; prueba("L = 40 m → bajo la exploración", "exploración", validarEntrada(v4).errores.map(e => e.msg).join(" | "), "MT-v3 §14");
+    const v5 = clon(C); v5.perfil[0].phi = null; prueba("Arena sin φ′ → error", "requiere φ′", validarEntrada(v5).errores.map(e => e.msg).join(" | "), "MT-v3 §14");
+    prueba("Caso base sin errores", 0, validarEntrada(clon(C)).errores.length, "—");
+  } catch (e) {
+    filas.push(`<tr><td colspan="7" class="no">Error al ejecutar las pruebas: ${e.message}</td></tr>`); nTot++;
+  }
+  document.getElementById("cuerpo").innerHTML = filas.join("");
+  document.getElementById("resumen").innerHTML = `<span class="resumen ${nOk === nTot ? "r-ok" : "r-no"}">${nOk === nTot ? "✅ Todas las pruebas pasaron" : "❌ Algunas pruebas fallaron"}: ${nOk} de ${nTot}</span>`;
+  </script>
+</body>
+</html>
