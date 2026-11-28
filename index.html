@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diseño de Pilotes – EC3</title>
+  <meta name="theme-color" content="#4E3828">
+  <meta name="description" content="Prototipo académico para el diseño de cimentaciones con pilotes (EC3, Grupo 2).">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="iconos/favicon.png">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cab-titulo">
+      <h1>Diseño de Pilotes – EC3</h1>
+      <p>Diseño de cimentaciones profundas con pilotes · Curso de Cimentaciones · Grupo 2</p>
+    </div>
+    <div class="cab-botones">
+      <button id="btn-instalar" class="btn btn-claro" type="button" hidden title="Instala la app en este equipo: ícono propio, ventana propia y uso sin internet">⬇ Instalar app</button>
+      <button id="btn-ejemplo" class="btn btn-claro" type="button">Cargar caso de ejemplo</button>
+      <button id="btn-calcular" class="btn btn-acento" type="button">Calcular</button>
+      <button id="btn-tema" class="btn btn-claro" type="button" aria-label="Cambiar entre modo claro y oscuro">◐ Modo oscuro</button>
+    </div>
+  </header>
+
+  <div class="aviso-prototipo" role="note">
+    <b>Prototipo académico.</b> Herramienta de apoyo didáctico: no reemplaza un estudio de mecánica de suelos ni la revisión de un ingeniero geotecnista.
+    Rango de uso: pilotes verticales de concreto, sección circular, D = 0.20–0.90 m, carga axial estática de compresión, suelos estratificados (arena, arcilla, roca).
+    Métodos: Meyerhof, K–α–β–λ, Vesic, Converse-Labarre, Davisson y Chin. Fuentes: Sesión 12, Das (cap. 11), Norma E.050. No requiere internet ni cuentas.
+  </div>
+
+  <nav class="pestanas" role="tablist">
+    <button class="pestana activa" data-tab="1" role="tab">1. Proyecto</button>
+    <button class="pestana" data-tab="2" role="tab">2. Suelo</button>
+    <button class="pestana" data-tab="3" role="tab">3. Pilote</button>
+    <button class="pestana" data-tab="4" role="tab">4. Capacidad</button>
+    <button class="pestana" data-tab="5" role="tab">5. Grupo</button>
+    <button class="pestana" data-tab="6" role="tab">6. Asentamientos</button>
+    <button class="pestana" data-tab="7" role="tab">7. Prueba de carga</button>
+    <button class="pestana" data-tab="8" role="tab">8. Comparación y solución</button>
+    <button class="pestana" data-tab="9" role="tab">9. Reporte</button>
+  </nav>
+
+  <div id="panel-mensajes" class="panel-mensajes" hidden></div>
+
+  <main>
+    <section class="panel activo" id="tab-1"></section>
+    <section class="panel" id="tab-2"></section>
+    <section class="panel" id="tab-3"></section>
+    <section class="panel" id="tab-4"></section>
+    <section class="panel" id="tab-5"></section>
+    <section class="panel" id="tab-6"></section>
+    <section class="panel" id="tab-7"></section>
+    <section class="panel" id="tab-8"></section>
+    <section class="panel" id="tab-9"></section>
+  </main>
+
+  <footer class="pie">
+    Diseño de Pilotes – EC3 · Versión 1.0 (noviembre de 2026) · Caso de demostración académico y sintético ·
+    Base teórica: Marco teórico v3 del Grupo 2 · Desarrollado con apoyo de IA (ver bitácora de IA)
+  </footer>
+
+  <script src="js/tablas.js"></script>
+  <script src="js/suelo.js"></script>
+  <script src="js/capacidad.js"></script>
+  <script src="js/grupo.js"></script>
+  <script src="js/asentamiento.js"></script>
+  <script src="js/transferencia.js"></script>
+  <script src="js/prueba_carga.js"></script>
+  <script src="js/validacion.js"></script>
+  <script src="js/graficos.js"></script>
+  <script src="js/reporte.js"></script>
+  <script src="js/caso_ejemplo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
