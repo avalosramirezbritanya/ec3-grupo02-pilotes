@@ -5,7 +5,7 @@
    ===================================================================== */
 "use strict";
 
-const VERSION = "pilotes-ec3-v1.0";
+const VERSION = "pilotes-ec3-v1.1";
 const ARCHIVOS = [
   "./", "./index.html", "./manifest.webmanifest", "./css/estilos.css",
   "./js/tablas.js", "./js/suelo.js", "./js/capacidad.js", "./js/grupo.js", "./js/asentamiento.js",
@@ -16,7 +16,7 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener("install", ev => {
-  ev.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  ev.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", ev => {
