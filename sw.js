@@ -5,7 +5,7 @@
    ===================================================================== */
 "use strict";
 
-const VERSION = "pilotes-ec3-v1.1";
+const VERSION = "pilotes-ec3-v1.2";
 const ARCHIVOS = [
   "./", "./index.html", "./manifest.webmanifest", "./css/estilos.css",
   "./js/tablas.js", "./js/suelo.js", "./js/capacidad.js", "./js/grupo.js", "./js/asentamiento.js",
@@ -23,14 +23,11 @@ self.addEventListener("activate", ev => {
   ev.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Primero la copia guardada; si no existe, la red (y se guarda para la próxima vez).
+// Primero la red (siempre la versión más nueva si hay internet); sin conexión, la copia guardada.
 self.addEventListener("fetch", ev => {
-  if (ev.request.method !== "GET") return;
-  ev.respondWith(caches.match(ev.request, { ignoreSearch: true }).then(r => r || fetch(ev.request).then(resp => {
-    if (resp.ok && new URL(ev.request.url).origin === self.location.origin) {
-      const copia = resp.clone();
-      caches.open(VERSION).then(c => c.put(ev.request, copia));
-    }
+  if (ev.request.method !== "GET" || new URL(ev.request.url).origin !== self.location.origin) return;
+  ev.respondWith(fetch(ev.request).then(resp => {
+    if (resp.ok) { const copia = resp.clone(); caches.open(VERSION).then(c => c.put(ev.request, copia)); }
     return resp;
-  })));
+  }).catch(() => caches.match(ev.request, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))));
 });
