@@ -40,6 +40,14 @@ p { margin: 6px 0; }
 .btn-sec { background: var(--superficie); color: var(--primario); border-color: var(--borde); }
 .btn-sec:hover { border-color: var(--primario); }
 .btn-peq { padding: 4px 10px; font-size: 13px; }
+.banner-descarga { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 24px; background: var(--ok-fondo); border-bottom: 2px solid var(--ok); }
+.banner-descarga[hidden] { display: none; }
+.bd-texto { display: flex; flex-direction: column; gap: 2px; font-size: 14px; max-width: 760px; }
+.bd-texto b { font-size: 16px; color: var(--texto); }
+.bd-pasos { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 8px 12px; margin-top: 6px; }
+.bd-pasos ol { margin: 4px 0 0 18px; padding: 0; }
+.bd-botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bd-botones a.btn { text-decoration: none; display: inline-block; }
 .aviso-prototipo { background: var(--aviso-fondo); color: var(--texto); border-bottom: 1px solid var(--borde); padding: 8px 24px; font-size: 13px; }
 
 /* ---- Pestañas */
@@ -161,7 +169,7 @@ input:disabled, select:disabled { background: var(--superficie-2); opacity: .45;
 
 @media print {
   body { background: #fff; color: #000; font-size: 11pt; }
-  .cabecera, .aviso-prototipo, .pestanas, .panel-mensajes, .pie, .no-imprimir { display: none !important; }
+  .cabecera, .banner-descarga, .aviso-prototipo, .pestanas, .panel-mensajes, .pie, .no-imprimir { display: none !important; }
   .panel { display: none !important; }
   #tab-9 { display: block !important; }
   main { padding: 0; max-width: none; }
