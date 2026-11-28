@@ -575,21 +575,45 @@ function aplicarTema(t) {
 
 /* --------------------------------------------------------------- app instalable (PWA) */
 let eventoInstalar = null;
+
+/** Pasos de instalación según el equipo, cuando el navegador no ofrece el botón directo. */
+function pasosInstalacion() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+    return "<b>En iPhone o iPad (Safari):</b><ol><li>Pulse el botón <b>Compartir</b> (cuadro con flecha ↑) en la barra de Safari.</li><li>Elija <b>Agregar a pantalla de inicio</b>.</li><li>Pulse <b>Agregar</b>. La app aparece con su ícono en la pantalla de inicio.</li></ol>";
+  if (/Android/i.test(ua))
+    return "<b>En Android (Chrome):</b><ol><li>Pulse el menú <b>⋮</b> (arriba a la derecha).</li><li>Elija <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</li><li>Confirme. La app aparece con su ícono entre sus aplicaciones.</li></ol>";
+  if (/Firefox/i.test(ua))
+    return "<b>Firefox no instala apps web.</b> Abra este enlace en <b>Chrome</b> o <b>Edge</b> para instalarla, o use <b>Descargar .zip</b> y abra <code>index.html</code>.";
+  return "<b>En computadora (Chrome o Edge):</b><ol><li>Pulse el ícono de <b>instalar</b> (monitor con flecha) a la derecha de la barra de direcciones, o el menú <b>⋮</b> → <b>Transmitir, guardar y compartir</b> → <b>Instalar página como app</b> (en Edge: <b>···</b> → <b>Aplicaciones</b> → <b>Instalar este sitio como aplicación</b>).</li><li>Confirme <b>Instalar</b>. La app queda en el escritorio y en el menú Inicio.</li></ol>";
+}
+
 function prepararInstalacion() {
-  const btn = $("btn-instalar");
+  const btn = $("btn-instalar"), banner = $("banner-descarga"), bdInst = $("bd-instalar"), pasos = $("bd-pasos");
   const instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const enLinea = location.protocol.startsWith("http");
   // El service worker solo funciona desde un servidor (enlace https o localhost), no con doble clic (file://).
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => { /* sin soporte sin conexión */ });
-  }
+  if ("serviceWorker" in navigator && enLinea) navigator.serviceWorker.register("sw.js").catch(() => { /* sin soporte sin conexión */ });
+
+  let cerrado = false; try { cerrado = sessionStorage.getItem("pilotes-banner") === "cerrado"; } catch (e) { /* sin almacenamiento */ }
+  // El aviso aparece al abrir el enlace (no dentro de la app instalada ni al abrir el archivo local).
+  if (!instalada && enLinea && !cerrado) banner.hidden = false;
+
+  const instalar = async () => {
+    if (eventoInstalar) {
+      eventoInstalar.prompt();
+      const r = await eventoInstalar.userChoice;
+      eventoInstalar = null;
+      if (r.outcome === "accepted") { btn.hidden = true; banner.hidden = true; }
+    } else {
+      pasos.innerHTML = pasosInstalacion(); pasos.hidden = false;   // sin botón directo: se muestran los pasos
+    }
+  };
   window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); eventoInstalar = ev; if (!instalada) btn.hidden = false; });
-  btn.addEventListener("click", async () => {
-    if (!eventoInstalar) return;
-    eventoInstalar.prompt();
-    await eventoInstalar.userChoice;
-    eventoInstalar = null; btn.hidden = true;
-  });
-  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+  btn.addEventListener("click", instalar);
+  bdInst.addEventListener("click", instalar);
+  $("bd-cerrar").addEventListener("click", () => { banner.hidden = true; try { sessionStorage.setItem("pilotes-banner", "cerrado"); } catch (e) { /* sin almacenamiento */ } });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; banner.hidden = true; });
 }
 
 function iniciar() {
